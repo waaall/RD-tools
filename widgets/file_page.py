@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QListWidgetItem,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -31,7 +32,6 @@ from qfluentwidgets import (
     StrongBodyLabel,
     SubtitleLabel,
     TextEdit,
-    TitleLabel,
     isDarkTheme,
     setCustomStyleSheet,
 )
@@ -39,6 +39,26 @@ from qfluentwidgets import (
 from core import MessageLevel, TaskMessage, ensure_task_message
 from core.resource_paths import resolve_resource_path
 from ui.task_descriptor import TaskDescriptor
+
+
+class WorkingDirectoryLabel(CaptionLabel):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setObjectName('SummaryLabel')
+        self.setTextFormat(Qt.PlainText)
+        self.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+
+    def set_summary(self, summary: str):
+        self.setToolTip(summary)
+        self._update_text()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._update_text()
+
+    def _update_text(self):
+        self.setText(self.fontMetrics().elidedText(self.toolTip(), Qt.ElideMiddle, self.contentsRect().width()))
 
 
 class ReorderableTaskListWidget(ListWidget):
@@ -100,21 +120,24 @@ class FileWindow(QWidget):
 
         eyebrow = CaptionLabel(self.tr('TASK CENTER'), self)
         eyebrow.setObjectName('PageEyebrow')
-        main_layout.addWidget(eyebrow)
+        header_layout = QVBoxLayout()
+        header_layout.setSpacing(6)
+        header_layout.addWidget(eyebrow)
 
-        title = TitleLabel(self.tr('Task Center'), self)
-        title.setObjectName('PageTitle')
-        main_layout.addWidget(title)
-
-        description = BodyLabel(self.tr('All tasks share one working directory and processing scope; this page only handles unified scheduling, status feedback, and log viewing.'), self)
+        summary_layout = QHBoxLayout()
+        summary_layout.setSpacing(12)
+        description = BodyLabel(self.tr('All tasks share one working directory and processing scope.'), self)
         description.setObjectName('PageDescription')
-        description.setWordWrap(True)
-        main_layout.addWidget(description)
+        summary_layout.addWidget(description)
+
+        self.work_folder_path_label = WorkingDirectoryLabel(self)
+        summary_layout.addWidget(self.work_folder_path_label, stretch=1)
 
         self.work_folder_summary_label = CaptionLabel(self.tr('No working directory selected.'), self)
         self.work_folder_summary_label.setObjectName('SummaryLabel')
-        self.work_folder_summary_label.setWordWrap(True)
-        main_layout.addWidget(self.work_folder_summary_label)
+        summary_layout.addWidget(self.work_folder_summary_label)
+        header_layout.addLayout(summary_layout)
+        main_layout.addLayout(header_layout)
 
         body_layout = QHBoxLayout()
         body_layout.setSpacing(16)
@@ -528,21 +551,21 @@ class FileWindow(QWidget):
         self._refresh_work_folder_summary()
 
     def _refresh_work_folder_summary(self):
+        path_summary = self.tr('Working directory: {0}').format(self._work_folder) if self._work_folder else ''
+        self.work_folder_path_label.set_summary(path_summary)
+        self.work_folder_summary_label.setToolTip(path_summary)
         if not self._work_folder:
             self.work_folder_summary_label.setText(self.tr('No working directory selected.'))
             return
 
         total_count = self.folder_list.count()
         if total_count == 0:
-            self.work_folder_summary_label.setText(
-                self.tr('Working directory: {0} · no first-level subdirectories to process.').format(self._work_folder)
-            )
+            self.work_folder_summary_label.setText(self.tr('No first-level subdirectories to process.'))
             return
 
         selected_count = len(self.get_selected_directories()[1])
         self.work_folder_summary_label.setText(
-            self.tr('Working directory: {0} · {1} / {2} subdirectories selected.').format(
-                self._work_folder, selected_count, total_count)
+            self.tr('{0} / {1} directories selected').format(selected_count, total_count)
         )
 
     def set_task_running(self, task_key: str, is_running: bool):

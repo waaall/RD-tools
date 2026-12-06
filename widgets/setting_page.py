@@ -7,6 +7,7 @@ from typing import Any
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
     QFrame,
     QHBoxLayout,
     QLineEdit,
@@ -24,20 +25,20 @@ from qfluentwidgets import (
     LineEdit,
     ListWidget,
     MessageBox,
-    PrimaryPushButton,
+    PushButton,
     ScrollArea,
     SegmentedWidget,
     SettingCard,
     SettingCardGroup,
     SubtitleLabel,
     SwitchSettingCard,
-    TitleLabel,
 )
 
 from core.i18n import LANGUAGE_EN, LANGUAGE_OPTIONS, LANGUAGE_SYSTEM, LANGUAGE_ZH
 from core.setting_texts import humanize_setting_key, translate_option_label, translate_setting_text
 from modules.app_settings import AppSettings
 from ui.task_descriptor import TaskDescriptor
+from widgets.confirm_dialog import ScrollableMessageBox
 
 
 def humanize_setting_label(value: str) -> str:
@@ -108,30 +109,21 @@ class SettingsNavItem:
 class SettingsSplitView(QWidget):
     selection_changed = Signal(str)
 
-    def __init__(self, title: str, hint: str, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self._build_ui(title, hint)
+        self._build_ui()
 
-    def _build_ui(self, title: str, hint: str):
+    def _build_ui(self):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
 
         self.sidebar_card = CardWidget(self)
         self.sidebar_card.setObjectName('SettingsSidebarCard')
-        self.sidebar_card.setMinimumWidth(280)
-        self.sidebar_card.setMaximumWidth(340)
+        self.sidebar_card.setMinimumWidth(240)
+        self.sidebar_card.setMaximumWidth(280)
         sidebar_layout = QVBoxLayout(self.sidebar_card)
-        sidebar_layout.setContentsMargins(16, 16, 16, 16)
-        sidebar_layout.setSpacing(12)
-
-        sidebar_title = SubtitleLabel(title, self.sidebar_card)
-        sidebar_layout.addWidget(sidebar_title)
-
-        sidebar_hint = CaptionLabel(hint, self.sidebar_card)
-        sidebar_hint.setObjectName('SectionHint')
-        sidebar_hint.setWordWrap(True)
-        sidebar_layout.addWidget(sidebar_hint)
+        sidebar_layout.setContentsMargins(12, 12, 12, 12)
 
         self.nav_list = ListWidget(self.sidebar_card)
         self.nav_list.setObjectName('SettingsNavList')
@@ -233,52 +225,41 @@ class SettingWindow(QWidget):
     def _build_ui(self):
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(24, 24, 24, 24)
-        main_layout.setSpacing(16)
+        main_layout.setSpacing(12)
 
+        header_layout = QHBoxLayout()
+        header_layout.setSpacing(16)
         eyebrow = CaptionLabel(self.tr('SETTINGS'), self)
         eyebrow.setObjectName('PageEyebrow')
-        main_layout.addWidget(eyebrow)
-
-        title = TitleLabel(self.tr('Settings'), self)
-        title.setObjectName('PageTitle')
-        main_layout.addWidget(title)
-
-        description = BodyLabel(self.tr('Setting changes are saved immediately. General and task settings share one sidebar + detail layout; task config binds to a stable task key.'), self)
-        description.setObjectName('PageDescription')
-        description.setWordWrap(True)
-        main_layout.addWidget(description)
-
-        self.config_health_card = CardWidget(self)
-        self.config_health_card.setObjectName('ConfigHealthCard')
-        health_layout = QVBoxLayout(self.config_health_card)
-        health_layout.setContentsMargins(16, 16, 16, 16)
-        health_layout.setSpacing(10)
-
-        self.config_health_title = SubtitleLabel(self.tr('Config warnings'), self.config_health_card)
-        health_layout.addWidget(self.config_health_title)
-
-        self.config_health_body = BodyLabel('', self.config_health_card)
-        self.config_health_body.setWordWrap(True)
-        health_layout.addWidget(self.config_health_body)
-
-        button_row = QHBoxLayout()
-        button_row.addStretch(1)
-        self.reset_defaults_button = PrimaryPushButton(self.tr('Restore defaults'), self.config_health_card)
-        self.reset_defaults_button.clicked.connect(self._reset_user_settings_to_defaults)
-        button_row.addWidget(self.reset_defaults_button)
-        health_layout.addLayout(button_row)
-        self.config_health_card.hide()
-        main_layout.addWidget(self.config_health_card)
+        header_layout.addWidget(eyebrow)
 
         self.segmented_widget = SegmentedWidget(self)
         self.segmented_widget.setObjectName('SegmentHost')
         self.segmented_widget.addItem('general', self.tr('General'), lambda: self._switch_panel(self.general_view, 'general'))
         self.segmented_widget.addItem('tasks', self.tr('Tasks'), lambda: self._switch_panel(self.task_view, 'tasks'))
-        main_layout.addWidget(self.segmented_widget, 0, Qt.AlignLeft)
+        header_layout.addWidget(self.segmented_widget)
+        header_layout.addStretch(1)
+
+        save_hint = CaptionLabel(self.tr('Setting changes are saved immediately.'), self)
+        save_hint.setObjectName('SectionHint')
+        header_layout.addWidget(save_hint)
+        main_layout.addLayout(header_layout)
+
+        self.config_health_card = CardWidget(self)
+        self.config_health_card.setObjectName('ConfigHealthCard')
+        health_layout = QHBoxLayout(self.config_health_card)
+        health_layout.setContentsMargins(12, 4, 12, 4)
+        self.config_health_summary = BodyLabel('', self.config_health_card)
+        health_layout.addWidget(self.config_health_summary, stretch=1)
+        details_button = PushButton(self.tr('View details'), self.config_health_card)
+        details_button.clicked.connect(self._show_config_health_details)
+        health_layout.addWidget(details_button)
+        self.config_health_card.hide()
+        main_layout.addWidget(self.config_health_card)
 
         self.panel_stack = QStackedWidget(self)
-        self.general_view = SettingsSplitView(self.tr('General settings'), self.tr('General and Network are shown by category; Display is merged into General as a subgroup.'), self)
-        self.task_view = SettingsSplitView(self.tr('Task settings'), self.tr('Only tasks with their own settings are shown; order, title, and icons match the task page.'), self)
+        self.general_view = SettingsSplitView(self)
+        self.task_view = SettingsSplitView(self)
         self.panel_stack.addWidget(self.general_view)
         self.panel_stack.addWidget(self.task_view)
         main_layout.addWidget(self.panel_stack, stretch=1)
@@ -380,13 +361,21 @@ class SettingWindow(QWidget):
             self.config_health_card.hide()
             return
 
-        lines = config_health.format_lines()
-        self.config_health_body.setText(
-            self.tr('Detected config file parse or validation issues; the app fell back to schema defaults to keep running.')
-            + "\n\n"
-            + "\n".join(f"• {line}" for line in lines)
-        )
+        self.config_health_summary.setText(self.tr('Config warnings ({0})').format(len(config_health.issues)))
         self.config_health_card.show()
+
+    def _show_config_health_details(self):
+        config_health = self.settings.get_config_health()
+        dialog = ScrollableMessageBox(self.tr('Config warnings'), self)
+        dialog.add_text(self.tr('The app uses defaults for settings it could not load.'))
+        dialog.add_text('\n'.join(f'• {line}' for line in config_health.format_lines()))
+        dialog.yesButton.setText(self.tr('Restore defaults'))
+        dialog.cancelButton.setText(self.tr('Close'))
+        dialog.cancelButton.setFocus()
+        restore_requested = dialog.exec() == QDialog.Accepted
+        dialog.deleteLater()
+        if restore_requested:
+            self._reset_user_settings_to_defaults()
 
     def _render_grouped_entries(self, view: SettingsSplitView, grouped_entries: list[tuple[str, list[dict[str, Any]]]], icon):
         view.clear_detail()

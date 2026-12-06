@@ -9,13 +9,15 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialog
+from qfluentwidgets import PushButton
 
 from core.i18n import LANGUAGE_ZH
 from core.settings_schema import build_default_settings_payload
 from main import AppController
 from modules.app_settings import AppSettings
 from ui.task_ui_registry import build_task_descriptors
+from widgets.confirm_dialog import ScrollableMessageBox
 from widgets.setting_page import SettingWindow
 
 
@@ -51,7 +53,16 @@ class SettingPageTests(unittest.TestCase):
         window = SettingWindow(settings, build_task_descriptors())
 
         self.assertFalse(window.config_health_card.isHidden())
-        self.assertIn("用户配置", window.config_health_body.text())
+        self.assertIn("1", window.config_health_summary.text())
+
+        def check_details(dialog):
+            self.assertIn("用户配置", dialog.content_view.toPlainText())
+            return QDialog.Rejected
+
+        with patch.object(ScrollableMessageBox, "exec", check_details):
+            window.config_health_card.findChild(PushButton).click()
+
+        self.assertTrue(settings.get_config_health().has_issues)
         self.assertTrue(window.has_task_settings("files-renamer"))
         window.deleteLater()
 
@@ -63,14 +74,18 @@ class SettingPageTests(unittest.TestCase):
         settings = AppSettings()
         window = SettingWindow(settings, build_task_descriptors())
 
-        with patch("widgets.setting_page.MessageBox.exec", return_value=1):
-            window._reset_user_settings_to_defaults()
+        with (
+            patch.object(ScrollableMessageBox, "exec", return_value=QDialog.Accepted),
+            patch("widgets.setting_page.MessageBox.exec", return_value=QDialog.Accepted),
+        ):
+            window.config_health_card.findChild(PushButton).click()
 
         with open(self.user_settings_file, "r", encoding="utf-8") as fh:
             payload = json.load(fh)
 
         self.assertEqual(payload, build_default_settings_payload())
         self.assertFalse(window.settings.get_config_health().has_issues)
+        self.assertTrue(window.config_health_card.isHidden())
         window.deleteLater()
 
     def test_set_task_descriptors_preserves_general_selection(self):

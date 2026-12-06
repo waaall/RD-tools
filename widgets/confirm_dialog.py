@@ -1,10 +1,64 @@
 from __future__ import annotations
 
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog
-from qfluentwidgets import BodyLabel, ListWidget, MessageBoxBase, PlainTextEdit, SubtitleLabel
+from math import ceil
+
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QFont, QTextBlockFormat, QTextCharFormat, QTextCursor, QTextOption
+from PySide6.QtWidgets import QApplication, QDialog, QSizePolicy
+from qfluentwidgets import MessageBoxBase, SubtitleLabel, TextEdit
 
 
-class TaskExecutionConfirmDialog(MessageBoxBase):
+class DialogTextEdit(TextEdit):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setReadOnly(True)
+        self.setWordWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+        self.setMaximumHeight(440)
+        self.document().documentLayout().documentSizeChanged.connect(self.updateGeometry)
+
+    def sizeHint(self):
+        height = ceil(self.document().size().height()) + 2 * self.frameWidth()
+        return QSize(520, min(height, self.maximumHeight()))
+
+
+class ScrollableMessageBox(MessageBoxBase):
+    def __init__(self, title: str, parent):
+        super().__init__(parent=parent.window())
+        self.widget.setMaximumWidth(680)
+        self.viewLayout.setContentsMargins(20, 16, 20, 12)
+        self.buttonGroup.setFixedHeight(60)
+        self.buttonLayout.setContentsMargins(20, 12, 20, 12)
+
+        self.title_label = SubtitleLabel(title, self.widget)
+        self.title_label.setTextFormat(Qt.PlainText)
+        self.title_label.setWordWrap(True)
+        self.viewLayout.addWidget(self.title_label)
+
+        self.content_view = DialogTextEdit(self.widget)
+        self.viewLayout.addWidget(self.content_view, stretch=1)
+
+    def add_text(self, text: str, *, heading: bool = False):
+        document = self.content_view.document()
+        cursor = QTextCursor(document)
+        cursor.movePosition(QTextCursor.End)
+        char_format = QTextCharFormat()
+        if heading:
+            char_format.setFontWeight(QFont.DemiBold)
+        if not document.isEmpty():
+            block_format = QTextBlockFormat()
+            if heading:
+                block_format.setTopMargin(10)
+            cursor.insertBlock(block_format, char_format)
+        cursor.insertText(text, char_format)
+
+    def showEvent(self, event):
+        self.content_view.moveCursor(QTextCursor.Start)
+        super().showEvent(event)
+
+
+class TaskExecutionConfirmDialog(ScrollableMessageBox):
     def __init__(
         self,
         task_title: str,
@@ -16,49 +70,17 @@ class TaskExecutionConfirmDialog(MessageBoxBase):
         if dialog_parent is None:
             raise RuntimeError('TaskExecutionConfirmDialog requires a parent window.')
 
-        super().__init__(parent=dialog_parent)
-
+        super().__init__(self.tr('Run task: {0}').format(task_title), parent=dialog_parent)
+        self.title_label.setObjectName('TaskConfirmTitle')
         self.yesButton.setText(self.tr('Run'))
         self.cancelButton.setText(self.tr('Cancel'))
 
-        self._build_ui(task_title, selected_dirs, settings_lines or [])
-
-    def _build_ui(self, task_title: str, selected_dirs: list[str], settings_lines: list[str]):
-        title = SubtitleLabel(self.tr('Run task: {0}').format(task_title), self.widget)
-        title.setObjectName('TaskConfirmTitle')
-        self.viewLayout.addWidget(title)
-
-        hint = BodyLabel(self.tr('Review the current settings and target directories, then start.'), self.widget)
-        hint.setObjectName('TaskConfirmHint')
-        hint.setWordWrap(True)
-        self.viewLayout.addWidget(hint)
-
         if settings_lines:
-            settings_title = BodyLabel(self.tr('Current settings'), self.widget)
-            settings_title.setObjectName('TaskConfirmSectionTitle')
-            self.viewLayout.addWidget(settings_title)
+            self.add_text(self.tr('Current settings'), heading=True)
+            self.add_text('\n'.join(settings_lines))
 
-            settings_view = PlainTextEdit(self.widget)
-            settings_view.setObjectName('TaskConfirmSettingsView')
-            settings_view.setReadOnly(True)
-            settings_view.setPlainText('\n'.join(settings_lines))
-            settings_view.setFixedHeight(180)
-            self.viewLayout.addWidget(settings_view)
-
-        dirs_title = BodyLabel(self.tr('Selected folders'), self.widget)
-        dirs_title.setObjectName('TaskConfirmSectionTitle')
-        self.viewLayout.addWidget(dirs_title)
-
-        dir_list = ListWidget(self.widget)
-        dir_list.setObjectName('TaskConfirmDirList')
-        dir_list.setSelectionMode(QAbstractItemView.NoSelection)
-        dir_list.addItems(selected_dirs)
-        dir_list.setFixedHeight(220)
-        self.viewLayout.addWidget(dir_list)
-
-        self.widget.setFixedWidth(680)
-        self.widget.layout().activate()
-        self.widget.setFixedHeight(self.widget.sizeHint().height())
+        self.add_text(self.tr('Selected folders ({0})').format(len(selected_dirs)), heading=True)
+        self.add_text('\n'.join(selected_dirs))
 
     @classmethod
     def confirm(
@@ -69,4 +91,6 @@ class TaskExecutionConfirmDialog(MessageBoxBase):
         parent=None,
     ) -> bool:
         dialog = cls(task_title, selected_dirs, settings_lines=settings_lines, parent=parent)
-        return dialog.exec() == QDialog.Accepted
+        accepted = dialog.exec() == QDialog.Accepted
+        dialog.deleteLater()
+        return accepted

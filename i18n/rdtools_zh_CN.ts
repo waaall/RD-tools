@@ -45,24 +45,23 @@
     <context>
         <name>FileWindow</name>
         <message>
-            <location filename="../widgets/file_page.py" line="101" />
+            <location filename="../widgets/file_page.py" line="121" />
             <source>TASK CENTER</source>
             <translation>任务中心</translation>
         </message>
         <message>
-            <location filename="../widgets/file_page.py" line="105" />
-            <location filename="../widgets/file_page.py" line="464" />
+            <location filename="../widgets/file_page.py" line="486" />
             <source>Task Center</source>
             <translation>任务中心</translation>
         </message>
         <message>
-            <location filename="../widgets/file_page.py" line="109" />
-            <source>All tasks share one working directory and processing scope; this page only handles unified scheduling, status feedback, and log viewing.</source>
-            <translation>所有任务共享同一份工作目录和处理范围；本页只负责统一调度、状态反馈和日志查看。</translation>
+            <location filename="../widgets/file_page.py" line="129" />
+            <source>All tasks share one working directory and processing scope.</source>
+            <translation>所有任务共用同一个工作目录和处理范围。</translation>
         </message>
         <message>
-            <location filename="../widgets/file_page.py" line="114" />
-            <location filename="../widgets/file_page.py" line="532" />
+            <location filename="../widgets/file_page.py" line="136" />
+            <location filename="../widgets/file_page.py" line="558" />
             <source>No working directory selected.</source>
             <translation>当前未选择工作目录。</translation>
         </message>
@@ -185,7 +184,8 @@
             <translation>[{0}] 开始执行</translation>
         </message>
         <message>
-            <location filename="../widgets/file_page.py" line="446" />
+            <location filename="../widgets/file_page.py" line="469" />
+            <location filename="../widgets/file_page.py" line="554" />
             <source>Working directory: {0}</source>
             <translation>工作目录：{0}</translation>
         </message>
@@ -235,14 +235,9 @@
             <translation>当前工作目录下没有可处理的一级子目录。</translation>
         </message>
         <message>
-            <location filename="../widgets/file_page.py" line="538" />
-            <source>Working directory: {0} · no first-level subdirectories to process.</source>
-            <translation>工作目录：{0} · 当前没有可处理的一级子目录。</translation>
-        </message>
-        <message>
-            <location filename="../widgets/file_page.py" line="544" />
-            <source>Working directory: {0} · {1} / {2} subdirectories selected.</source>
-            <translation>工作目录：{0} · 已选择 {1} / {2} 个子目录。</translation>
+            <location filename="../widgets/file_page.py" line="563" />
+            <source>No first-level subdirectories to process.</source>
+            <translation>没有可处理的一级子目录。</translation>
         </message>
         <message>
             <location filename="../widgets/file_page.py" line="565" />
@@ -340,60 +335,50 @@
     <context>
         <name>SettingWindow</name>
         <message>
-            <location filename="../widgets/setting_page.py" line="238" />
+            <location filename="../widgets/setting_page.py" line="232" />
             <source>SETTINGS</source>
             <translation>设置</translation>
         </message>
         <message>
-            <location filename="../widgets/setting_page.py" line="242" />
-            <source>Settings</source>
-            <translation>设置</translation>
+            <location filename="../widgets/setting_page.py" line="243" />
+            <source>Setting changes are saved immediately.</source>
+            <translation>更改会自动保存</translation>
         </message>
         <message>
-            <location filename="../widgets/setting_page.py" line="246" />
-            <source>Setting changes are saved immediately. General and task settings share one sidebar + detail layout; task config binds to a stable task key.</source>
-            <translation>设置项变更会即时保存。通用设置与任务设置共享同一套侧栏和详情布局，任务配置按稳定 task key 绑定。</translation>
-        </message>
-        <message>
-            <location filename="../widgets/setting_page.py" line="257" />
+            <location filename="../widgets/setting_page.py" line="369" />
             <source>Config warnings</source>
             <translation>配置告警</translation>
         </message>
         <message>
-            <location filename="../widgets/setting_page.py" line="266" />
-            <location filename="../widgets/setting_page.py" line="511" />
+            <location filename="../widgets/setting_page.py" line="364" />
+            <source>Config warnings ({0})</source>
+            <translation>发现 {0} 条配置告警</translation>
+        </message>
+        <message>
+            <location filename="../widgets/setting_page.py" line="254" />
+            <source>View details</source>
+            <translation>查看详情</translation>
+        </message>
+        <message>
+            <location filename="../widgets/setting_page.py" line="373" />
+            <source>Close</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <location filename="../widgets/setting_page.py" line="372" />
+            <location filename="../widgets/setting_page.py" line="501" />
             <source>Restore defaults</source>
             <translation>恢复默认配置</translation>
         </message>
         <message>
-            <location filename="../widgets/setting_page.py" line="275" />
+            <location filename="../widgets/setting_page.py" line="238" />
             <source>General</source>
             <translation>通用</translation>
         </message>
         <message>
-            <location filename="../widgets/setting_page.py" line="276" />
+            <location filename="../widgets/setting_page.py" line="239" />
             <source>Tasks</source>
             <translation>任务</translation>
-        </message>
-        <message>
-            <location filename="../widgets/setting_page.py" line="280" />
-            <source>General settings</source>
-            <translation>通用设置</translation>
-        </message>
-        <message>
-            <location filename="../widgets/setting_page.py" line="280" />
-            <source>General and Network are shown by category; Display is merged into General as a subgroup.</source>
-            <translation>General 与 Network 按分类呈现；Display 已并入 General 作为子分组。</translation>
-        </message>
-        <message>
-            <location filename="../widgets/setting_page.py" line="281" />
-            <source>Task settings</source>
-            <translation>任务设置</translation>
-        </message>
-        <message>
-            <location filename="../widgets/setting_page.py" line="281" />
-            <source>Only tasks with their own settings are shown; order, title, and icons match the task page.</source>
-            <translation>只显示存在独立设置项的任务，顺序、标题和图标与任务页保持一致。</translation>
         </message>
         <message>
             <location filename="../widgets/setting_page.py" line="330" />
@@ -430,9 +415,9 @@
             <translation>未找到当前任务的元数据。</translation>
         </message>
         <message>
-            <location filename="../widgets/setting_page.py" line="386" />
-            <source>Detected config file parse or validation issues; the app fell back to schema defaults to keep running.</source>
-            <translation>检测到配置文件解析或校验问题，当前已回退到 schema 默认值继续运行。</translation>
+            <location filename="../widgets/setting_page.py" line="370" />
+            <source>The app uses defaults for settings it could not load.</source>
+            <translation>无法加载的设置会使用默认值。</translation>
         </message>
         <message>
             <location filename="../widgets/setting_page.py" line="394" />
@@ -825,34 +810,29 @@
     <context>
         <name>TaskExecutionConfirmDialog</name>
         <message>
-            <location filename="../widgets/confirm_dialog.py" line="21" />
+            <location filename="../widgets/confirm_dialog.py" line="75" />
             <source>Run</source>
             <translation>执行</translation>
         </message>
         <message>
-            <location filename="../widgets/confirm_dialog.py" line="22" />
+            <location filename="../widgets/confirm_dialog.py" line="76" />
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
         <message>
-            <location filename="../widgets/confirm_dialog.py" line="27" />
+            <location filename="../widgets/confirm_dialog.py" line="73" />
             <source>Run task: {0}</source>
             <translation>执行任务：{0}</translation>
         </message>
         <message>
-            <location filename="../widgets/confirm_dialog.py" line="31" />
-            <source>Review the current settings and target directories, then start.</source>
-            <translation>确认当前设置和目标目录后开始执行。</translation>
-        </message>
-        <message>
-            <location filename="../widgets/confirm_dialog.py" line="37" />
+            <location filename="../widgets/confirm_dialog.py" line="79" />
             <source>Current settings</source>
             <translation>当前设置</translation>
         </message>
         <message>
-            <location filename="../widgets/confirm_dialog.py" line="48" />
-            <source>Selected folders</source>
-            <translation>勾选文件夹列表</translation>
+            <location filename="../widgets/confirm_dialog.py" line="82" />
+            <source>Selected folders ({0})</source>
+            <translation>已选目录（{0}）</translation>
         </message>
     </context>
     <context>
